@@ -33,7 +33,7 @@ class InterfaceTests(unittest.TestCase):
                                     default_timeout=120).run()
             self.assertFalse(app.exception)
             self.assertEqual(len(app.tabs), 3)
-            button = next(b for b in app.button if b.label == "Calculate demo score")
+            button = next(b for b in app.button if b.label == "Calculate Demo Score")
             button.click().run(timeout=120)
             self.assertFalse(app.exception)
             self.assertIn("score", app.session_state)

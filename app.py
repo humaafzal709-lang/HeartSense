@@ -32,19 +32,30 @@ def get_key():
         return None
 
 model, selected, cv_scores, metrics, matrix = get_model()
-tabs = st.tabs(["Risk explorer", "AI learning studio", "Model lab"])
+tabs = st.tabs(["Risk Explorer", "AI Learning Studio", "Model Lab"])
 
 PRESETS = {
     "Example A": [45, 0, 2, 120, 190, 0, 0, 155, 0, 0.5, 2, 0, 3],
     "Example B": [62, 1, 4, 150, 270, 1, 1, 115, 1, 2.0, 1, 2, 7],
 }
 LABELS = {
-    "age": "Age (years)", "sex": "Sex (dataset code)", "cp": "Chest pain type",
-    "trestbps": "Resting blood pressure (mm Hg)", "chol": "Cholesterol (mg/dL)",
-    "fbs": "Fasting blood sugar > 120 mg/dL", "restecg": "Resting ECG",
-    "thalach": "Maximum heart rate", "exang": "Exercise-induced angina",
-    "oldpeak": "Exercise ST depression", "slope": "Peak exercise ST slope",
-    "ca": "Major vessels (count)", "thal": "Thalassemia test code",
+    "age": "Age (Years)", "sex": "Sex", "cp": "Chest Pain Type",
+    "trestbps": "Resting Blood Pressure (mm Hg)", "chol": "Cholesterol (mg/dL)",
+    "fbs": "Fasting Blood Sugar Above 120 mg/dL", "restecg": "Resting ECG Result",
+    "thalach": "Maximum Heart Rate (bpm)", "exang": "Exercise-Induced Angina",
+    "oldpeak": "Exercise ST Depression", "slope": "Peak Exercise ST Slope",
+    "ca": "Major Vessel Count", "thal": "Thallium Stress Test Result",
+}
+HELP = {
+    "sex": "Sex as recorded in the source dataset.",
+    "cp": "Chest pain categories from the Cleveland dataset.",
+    "fbs": "Choose Yes if the recorded fasting blood sugar is above 120 mg/dL.",
+    "restecg": "Recorded result of the resting electrocardiogram (ECG).",
+    "exang": "Whether angina was recorded during exercise.",
+    "oldpeak": "Recorded ST depression during exercise relative to rest.",
+    "slope": "Slope of the ST segment at peak exercise.",
+    "ca": "Number of major vessels observed in the dataset's fluoroscopy measure.",
+    "thal": "Recorded thallium stress test category from the source dataset.",
 }
 CHOICES = {
     "sex": {0: "Female", 1: "Male"},
@@ -57,9 +68,9 @@ BOUNDS = {"age": (18,100), "trestbps": (70,250), "chol": (80,650),
           "thalach": (50,230), "oldpeak": (0.0,8.0), "ca": (0,3)}
 
 with tabs[0]:
-    st.subheader("Explore a sample profile")
+    st.subheader("Explore a Sample Profile")
     st.caption("Use synthetic examples or adjust the fields. Do not enter identifiable patient information.")
-    preset = st.selectbox("Starting example", list(PRESETS))
+    preset = st.selectbox("Starting Example", list(PRESETS))
     defaults = dict(zip(FEATURES, PRESETS[preset]))
     values = {}
     with st.form("profile_" + preset):
@@ -69,12 +80,12 @@ with tabs[0]:
                 if f in CHOICES:
                     opts = list(CHOICES[f])
                     values[f] = st.selectbox(LABELS[f], opts, index=opts.index(defaults[f]),
-                        format_func=lambda v, f=f: CHOICES[f][v], key=preset+f)
+                        format_func=lambda v, f=f: CHOICES[f][v], key=preset+f, help=HELP.get(f))
                 else:
                     lo, hi = BOUNDS[f]
                     values[f] = st.number_input(LABELS[f], min_value=lo, max_value=hi,
-                        value=defaults[f], key=preset+f)
-        submitted = st.form_submit_button("Calculate demo score", type="primary")
+                        value=defaults[f], key=preset+f, help=HELP.get(f))
+        submitted = st.form_submit_button("Calculate Demo Score", type="primary")
     if submitted:
         try:
             score = predict(model, values)
@@ -90,13 +101,13 @@ with tabs[0]:
         st.caption("Bands use arbitrary demo thresholds of 35% and 65%. Scores are not clinically calibrated.")
 
 with tabs[1]:
-    st.subheader("AI learning studio")
+    st.subheader("AI Learning Studio")
     st.write("Generate a plain-language explanation or practice question with Gemini.")
     key = get_key()
     if not key:
         st.warning("Gemini is not configured. Set GEMINI_API_KEY to enable live AI features.")
-    topic = st.selectbox("Learning topic", ["Recall", "ROC-AUC", "Confusion matrix", "Data leakage", "Model uncertainty"])
-    if st.button("Explain latest score with Gemini", disabled=not key or "score" not in st.session_state):
+    topic = st.selectbox("Learning Topic", ["Recall", "ROC-AUC", "Confusion matrix", "Data leakage", "Model uncertainty"])
+    if st.button("Explain Latest Score with Gemini", disabled=not key or "score" not in st.session_state):
         try:
             with st.spinner("Generating explanation…"):
                 result = generate("explain", {"demo_band": band(st.session_state["score"])}, key)
@@ -108,7 +119,7 @@ with tabs[1]:
         st.caption(st.session_state["explanation"]["limitation"])
     if "score" not in st.session_state:
         st.caption("Calculate a score in Risk explorer to enable its explanation.")
-    if st.button("Generate practice question", disabled=not key):
+    if st.button("Generate Practice Question", disabled=not key):
         try:
             with st.spinner("Creating question…"):
                 st.session_state["quiz"] = generate("quiz", {"topic": topic}, key).model_dump()
@@ -124,7 +135,7 @@ with tabs[1]:
     st.caption("Only the demo band or selected learning topic is sent to Gemini. AI explanations may contain errors.")
 
 with tabs[2]:
-    st.subheader("Model lab")
+    st.subheader("Model Lab")
     st.write("Models are compared by five-fold cross-validation on the training split. The selected model is evaluated on a separate 20% holdout.")
     st.bar_chart(pd.DataFrame({"Training CV ROC-AUC": cv_scores}))
     st.write("Selected model · **" + selected + "**")
