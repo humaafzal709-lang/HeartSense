@@ -1,5 +1,6 @@
 """Educational classifier for the UCI Cleveland data, using its original codes."""
 from pathlib import Path
+import random
 
 import numpy as np
 import pandas as pd
@@ -24,6 +25,19 @@ RANGES = {
     "restecg": (0, 2), "thalach": (50, 230), "exang": (0, 1),
     "oldpeak": (0.0, 8.0), "slope": (1, 3), "ca": (0, 3), "thal": (3, 7),
 }
+
+def synthetic_profile(rng=None):
+    """Create an illustrative profile without copying a patient record."""
+    rng = rng or random.Random()
+    return {
+        "age": rng.randint(30, 75), "sex": rng.choice([0, 1]),
+        "cp": rng.choice([1, 2, 3, 4]), "trestbps": rng.randint(100, 170),
+        "chol": rng.randint(150, 320), "fbs": rng.choice([0, 1]),
+        "restecg": rng.choice([0, 1, 2]), "thalach": rng.randint(90, 190),
+        "exang": rng.choice([0, 1]), "oldpeak": round(rng.uniform(0, 4), 1),
+        "slope": rng.choice([1, 2, 3]), "ca": rng.randint(0, 3),
+        "thal": rng.choice([3, 6, 7]),
+    }
 
 def load_data(path=DATA):
     frame = pd.read_csv(path, header=None, names=FEATURES + ["target"], na_values="?")

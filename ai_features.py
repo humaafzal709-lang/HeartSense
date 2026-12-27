@@ -35,10 +35,22 @@ def make_prompt(task, context):
         raise ValueError("Unknown task.")
     return instruction + "\nContext: " + json.dumps(context, ensure_ascii=True)
 
+def get_gemini_api_key():
+    import streamlit as st
+
+    env_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if env_key:
+        return env_key
+    try:
+        key = st.secrets.get("GEMINI_API_KEY")
+    except FileNotFoundError:
+        return None
+    return key.strip() if isinstance(key, str) and key.strip() else None
+
 def generate(task, context, api_key=None, model_name=None):
     from google import genai
     from google.genai import types
-    key = api_key or os.environ.get("GEMINI_API_KEY")
+    key = api_key or get_gemini_api_key()
     if not key:
         raise ValueError("Gemini is not configured.")
     schema = Explanation if task == "explain" else Quiz

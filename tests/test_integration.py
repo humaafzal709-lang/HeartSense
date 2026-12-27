@@ -27,6 +27,19 @@ class GenerationTests(unittest.TestCase):
         client.close.assert_called_once()
 
 class InterfaceTests(unittest.TestCase):
+    def test_random_profile(self):
+        with patch("model.train", return_value=(None, "Demo", {"Demo": .8},
+                   {"Accuracy": .8}, [[1, 0], [0, 1]])), patch("model.predict", return_value=.5):
+            app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py"),
+                                    default_timeout=30).run()
+            self.assertFalse(app.exception)
+            next(b for b in app.button if b.label == "Generate Random Synthetic Profile").click().run()
+            self.assertFalse(app.exception)
+            self.assertEqual(app.session_state["starting_example"], "Random synthetic")
+            next(b for b in app.button if b.label == "Calculate Demo Score").click().run()
+            self.assertFalse(app.exception)
+            self.assertEqual(app.session_state["score"], .5)
+
     def test_app_and_prediction(self):
         with patch.dict(os.environ, {"GEMINI_API_KEY": ""}):
             app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "app.py"),

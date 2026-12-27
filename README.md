@@ -14,7 +14,7 @@ For live Gemini features, obtain a key from [Google AI Studio](https://aistudio.
 
 ## Features
 
-1. Risk explorer accepts 13 dataset features, provides synthetic examples and displays an educational model score with a demo band.
+1. Risk explorer accepts 13 dataset features, provides preset and randomly generated synthetic examples, and displays an educational model score with a demo band. An optional fictional label stays in the current session. Profiles are not saved to a database.
 2. AI learning studio generates a plain-language score explanation and a multiple-choice question using Gemini. Only a band or a preset learning topic is sent to the model.
 3. Model lab displays cross-validation scores, holdout metrics and a confusion matrix.
 
@@ -41,3 +41,14 @@ The bundled data/processed.cleveland.data is the original Cleveland subset from 
 - Deploy and check the public link.
 - Publish your own LinkedIn post using the draft in submission/linkedin-draft.md, then submit its link.
 - Review and print the final PDF after filling in any remaining evidence.
+## Gemini in Streamlit
+
+For local use, obtain a Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey). In the project folder, edit `.streamlit/secrets.toml` and add the following line with your own key:
+
+```toml
+GEMINI_API_KEY = "your-gemini-api-key"
+```
+
+Start Streamlit from the project folder with `.\.venv\Scripts\python.exe -m streamlit run app.py`. Restart the server after changing the secrets file. You can also set `GEMINI_API_KEY` in the shell environment before starting Streamlit.
+
+For Streamlit Community Cloud, open the app's **Settings → Secrets**, paste the same TOML setting with your key, and save. For a new deployment, use **Advanced settings → Secrets**. Keep the key out of source control and do not share it in chat.

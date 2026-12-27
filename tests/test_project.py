@@ -1,13 +1,21 @@
 import unittest
+import random
 from unittest.mock import patch
 
 from ai_features import Explanation, Quiz, make_prompt, generate
-from model import FEATURES, band, load_data, predict, train, validate
+from model import FEATURES, band, load_data, predict, synthetic_profile, train, validate
 
 EXAMPLES = [
     dict(zip(FEATURES, [45, 0, 2, 120, 190, 0, 0, 155, 0, .5, 2, 0, 3])),
     dict(zip(FEATURES, [62, 1, 4, 150, 270, 1, 1, 115, 1, 2., 1, 2, 7])),
 ]
+
+class SyntheticProfileTests(unittest.TestCase):
+    def test_generated_profiles_are_valid(self):
+        rng = random.Random(42)
+        profiles = [synthetic_profile(rng) for _ in range(100)]
+        self.assertTrue(all(not validate(profile) for profile in profiles))
+        self.assertNotEqual(profiles[0], profiles[1])
 
 class ModelTests(unittest.TestCase):
     @classmethod
@@ -50,7 +58,7 @@ class AITests(unittest.TestCase):
             make_prompt("unknown", {})
 
     def test_missing_key(self):
-        with patch.dict("os.environ", {}, clear=True):
+        with patch.dict("os.environ", {}, clear=True), patch("streamlit.secrets", {}):
             with self.assertRaises(ValueError):
                 generate("explain", {"demo_band": "Low"})
 
