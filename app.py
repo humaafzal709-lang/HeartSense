@@ -1,7 +1,9 @@
+import os
+
 import streamlit as st
 import pandas as pd
 
-from ai_features import generate, get_gemini_api_key
+from ai_features import generate
 from model import FEATURES, band, predict, synthetic_profile, train
 
 st.set_page_config(page_title="HeartSense | AI Lab", page_icon="♥", layout="wide")
@@ -20,6 +22,16 @@ st.info("Educational prototype only. The score reflects patterns in a historical
 @st.cache_resource
 def get_model():
     return train()
+
+def get_key():
+    key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if key:
+        return key
+    try:
+        key = st.secrets.get("GEMINI_API_KEY")
+    except FileNotFoundError:
+        return None
+    return key.strip() if isinstance(key, str) and key.strip() else None
 
 model, selected, cv_scores, metrics, matrix = get_model()
 tabs = st.tabs(["Risk Explorer", "AI Learning Studio", "Model Lab"])
@@ -110,7 +122,7 @@ with tabs[0]:
 with tabs[1]:
     st.subheader("AI Learning Studio")
     st.write("Generate a plain-language explanation or practice question with Gemini.")
-    key = get_gemini_api_key()
+    key = get_key()
     if not key:
         st.warning("Gemini is not configured. Set GEMINI_API_KEY to enable live AI features.")
     topic = st.selectbox("Learning Topic", ["Recall", "ROC-AUC", "Confusion matrix", "Data leakage", "Model uncertainty"])
