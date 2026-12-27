@@ -69,17 +69,43 @@ CHOICES = {
 BOUNDS = {"age": (18,100), "trestbps": (70,250), "chol": (80,650),
           "thalach": (50,230), "oldpeak": (0.0,8.0), "ca": (0,3)}
 
+FIELD_GROUPS = [
+    ("Profile and symptoms", "Basic information from the sample profile.",
+     ["age", "sex", "cp"]),
+    ("Resting measurements", "Enter the recorded measurements and ECG result.",
+     ["trestbps", "chol", "fbs", "restecg"]),
+    ("Exercise and test results", "Use the values recorded for the example.",
+     ["thalach", "exang", "oldpeak", "slope", "ca", "thal"]),
+]
+
+def profile_field(field, default, form_id):
+    key = "field_" + form_id + "_" + field
+    if field in ("fbs", "exang"):
+        return st.radio(LABELS[field], list(CHOICES[field]), index=list(CHOICES[field]).index(default),
+                        format_func=CHOICES[field].get, horizontal=True, key=key, help=HELP.get(field))
+    if field in CHOICES:
+        options = list(CHOICES[field])
+        return st.selectbox(LABELS[field], options, index=options.index(default),
+                            format_func=CHOICES[field].get, key=key, help=HELP.get(field))
+    lo, hi = BOUNDS[field]
+    precision = {"format": "%.1f", "step": 0.1} if field == "oldpeak" else {}
+    return st.number_input(LABELS[field], min_value=lo, max_value=hi,
+                           value=default, key=key, help=HELP.get(field), **precision)
+
 with tabs[0]:
     st.subheader("Explore a Sample Profile")
-    st.caption("Use synthetic examples or adjust the fields. Do not enter identifiable patient information.")
-    if st.button("Generate Random Synthetic Profile"):
-        st.session_state["random_profile"] = synthetic_profile()
-        st.session_state["random_version"] = st.session_state.get("random_version", 0) + 1
-        st.session_state["starting_example"] = "Random synthetic"
+    st.caption("Choose a sample, adjust its values, then calculate the demo score. Use fictional data only.")
+    source_cols = st.columns([3, 2], vertical_alignment="bottom")
+    with source_cols[1]:
+        if st.button("Generate Random Synthetic Profile", use_container_width=True):
+            st.session_state["random_profile"] = synthetic_profile()
+            st.session_state["random_version"] = st.session_state.get("random_version", 0) + 1
+            st.session_state["starting_example"] = "Random synthetic"
     examples = list(PRESETS)
     if "random_profile" in st.session_state:
         examples.append("Random synthetic")
-    preset = st.selectbox("Starting Example", examples, key="starting_example")
+    with source_cols[0]:
+        preset = st.selectbox("Starting Example", examples, key="starting_example")
     if preset == "Random synthetic":
         defaults = st.session_state["random_profile"]
         form_id = "random_" + str(st.session_state["random_version"])
@@ -89,35 +115,36 @@ with tabs[0]:
     values = {}
     with st.form("profile_" + form_id):
         label = st.text_input("Fictional profile label (optional)", key="label_" + form_id,
+                              placeholder="e.g. Sample Taylor",
                               help="Use a fictional label only. It is kept in this session.")
-        cols = st.columns(2)
-        for i, f in enumerate(FEATURES):
-            with cols[i % 2]:
-                if f in CHOICES:
-                    opts = list(CHOICES[f])
-                    values[f] = st.selectbox(LABELS[f], opts, index=opts.index(defaults[f]),
-                        format_func=lambda v, f=f: CHOICES[f][v], key=form_id+f, help=HELP.get(f))
-                else:
-                    lo, hi = BOUNDS[f]
-                    values[f] = st.number_input(LABELS[f], min_value=lo, max_value=hi,
-                        value=defaults[f], key=form_id+f, help=HELP.get(f))
-        submitted = st.form_submit_button("Calculate Demo Score", type="primary")
+        for title, description, fields in FIELD_GROUPS:
+            with st.container(border=True):
+                st.markdown("#### " + title)
+                st.caption(description)
+                cols = st.columns(2)
+                for i, field in enumerate(fields):
+                    with cols[i % 2]:
+                        values[field] = profile_field(field, defaults[field], form_id)
+        submitted = st.form_submit_button("Calculate Demo Score", type="primary", use_container_width=True)
     if submitted:
         try:
             score = predict(model, values)
             st.session_state["score"] = score
             st.session_state["score_label"] = label.strip()
+            st.session_state["score_source"] = preset
             st.session_state.pop("explanation", None)
         except ValueError as e:
             st.error(str(e))
     if "score" in st.session_state:
         score = st.session_state["score"]
-        if st.session_state.get("score_label"):
-            st.text("Profile: " + st.session_state["score_label"])
-        st.metric("Demo model score", f"{score:.1%}")
-        st.write("Display band · **" + band(score) + "**")
-        st.progress(float(score))
-        st.caption("Bands use arbitrary demo thresholds of 35% and 65%. Scores are not clinically calibrated.")
+        with st.container(border=True):
+            st.markdown("### Latest calculated result")
+            st.caption(st.session_state.get("score_label") or st.session_state.get("score_source", "Sample profile"))
+            result_cols = st.columns(2)
+            result_cols[0].metric("Demo model score", f"{score:.1%}")
+            result_cols[1].metric("Display band", band(score))
+            st.progress(float(score))
+            st.caption("Bands use demo thresholds of 35% and 65%. Scores are not clinically calibrated. Recalculate after editing values.")
 
 with tabs[1]:
     st.subheader("AI Learning Studio")
